@@ -1980,7 +1980,7 @@ play <- function(lang="en", online, ...) {
             # t to take back a move (two moves in play mode) (in add/play/analysis mode)
             # left arrow to go back one move (in play mode goes into analysis mode)
 
-            if (mode %in% c("add","play","analysis") && .iskey(click, c("takebackmove","gobackmove"))) {
+            if (.iskey(click, c("takebackmove","gobackmove"))) {
                if (i == 1)
                   next
                dev.hold()
