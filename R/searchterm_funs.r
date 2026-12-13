@@ -90,6 +90,8 @@
          if (x >= 1.5 && x <= 8.2 & y <= segpos[1] & y >= segpos[2]) {
             click <- which(y < ypos + dist & y > ypos - dist)
             click <- (page - 1) * entriesperpage + click
+            if (isTRUE(click > length(searchterms)))
+               next
             if (length(click) == 1L) {
                if (keymode=="select") {
                   searchterm <- searchterms[click]
@@ -173,7 +175,7 @@
 
       if (identical(key, "Down") || identical(key, "Right")) {
          k <- length(searchterms)
-         pages <- k %/% entriesperpage + 1
+         pages <- max(1, ceiling(k / entriesperpage))
          if (pages == 1)
             next
          oldpage <- page
@@ -188,7 +190,7 @@
 
       if (identical(key, "Up") || identical(key, "Left")) {
          k <- length(searchterms)
-         pages <- k %/% entriesperpage + 1
+         pages <- max(1, ceiling(k / entriesperpage))
          if (pages == 1)
             next
          oldpage <- page
@@ -389,7 +391,7 @@
    font.mono <- .get("font.mono")
 
    k <- length(searchterms)
-   pages <- k %/% entriesperpage + 1
+   pages <- max(1, ceiling(k / entriesperpage))
 
    dev.hold()
 
@@ -446,8 +448,10 @@
       segments(1.8, segpos[2], 8.2, segpos[2], col=col.help)
 
       bold <- c(2,rep(1,length(txt)-1))
-      if (!is.null(sel))
-         bold[sel+2] <- 2
+      if (!is.null(sel)) {
+         tohighlight <- sel - (page-1) * entriesperpage + 2
+         bold[tohighlight] <- 2
+      }
       text(1.8, ypos, txt,  pos=4, offset=0, cex=cex, family=font.mono, font=bold, col=col.help)
       text(8.2, ypos, days, pos=2, offset=0, cex=cex, family=font.mono, font=bold, col=col.help)
 

@@ -45,6 +45,8 @@
          if (x >= 1.8 && x <= 8 && y <= segpos[1] && y >= segpos[2]) {
             click <- which(y < ypos + dist & y > ypos - dist)
             click <- (page - 1) * entriesperpage + click
+            if (isTRUE(click > length(seqdir)))
+               next
             if (length(click) == 1L) {
                if (keymode=="select") {
                   seqdirpos <- click
@@ -107,7 +109,7 @@
 
       if (identical(key, "Down") || identical(key, "Right")) {
          k <- length(seqdir)
-         pages <- k %/% entriesperpage + 1
+         pages <- max(1, ceiling(k / entriesperpage))
          if (pages == 1)
             next
          oldpage <- page
@@ -122,7 +124,7 @@
 
       if (identical(key, "Up") || identical(key, "Left")) {
          k <- length(seqdir)
-         pages <- k %/% entriesperpage + 1
+         pages <- max(1, ceiling(k / entriesperpage))
          if (pages == 1)
             next
          oldpage <- page
@@ -289,7 +291,7 @@
    font.mono <- .get("font.mono")
 
    k <- length(seqdir)
-   pages <- k %/% entriesperpage + 1
+   pages <- max(1, ceiling(k / entriesperpage))
 
    dev.hold()
 
@@ -323,7 +325,9 @@
    segments(1.8, segpos[2], 8.2, segpos[2], col=col.help)
 
    bold <- c(2, rep(1,length(txt)-1))
-   bold[seqdirpos+2L] <- 2
+   tohighlight <- seqdirpos - (page-1) * entriesperpage + 2L
+   if (tohighlight >= 1L)
+      bold[tohighlight] <- 2
    text(1.8, ypos, txt, pos=4, offset=0, cex=cex, family=font.mono, font=bold, col=col.help)
 
    dist <- (ypos[1] - ypos[2]) / 2
