@@ -74,6 +74,18 @@
       key <- getGraphicsEvent(prompt="Chesstrainer", consolePrompt="", onMouseDown=.mousedownfun, onKeybd=.keyfun)
 
       if (is.numeric(key)) {
+         if (identical(key[[3]], 1) || identical(key[[3]], 2)) {
+            k <- length(bookmarks)
+            pages <- max(1, ceiling(k / entriesperpage))
+            if (pages == 1)
+               next
+            oldpage <- page
+            page <- page + 1
+            if (page > pages)
+               page <- 1
+            .drawbookmarks(bookmarks, page, entriesperpage)
+            next
+         }
          x <- grconvertX(key[[1]], from="ndc", to="user")
          y <- grconvertY(key[[2]], from="ndc", to="user")
          if (x >= 1.5 && x <= 8.2 & y <= segpos[1] & y >= segpos[2]) {

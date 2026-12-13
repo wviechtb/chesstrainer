@@ -85,6 +85,18 @@
       if (is.numeric(key)) {
          if (length(searchterms) == 0L)
             next
+         if (identical(key[[3]], 1) || identical(key[[3]], 2)) {
+            k <- length(searchterms)
+            pages <- max(1, ceiling(k / entriesperpage))
+            if (pages == 1)
+               next
+            oldpage <- page
+            page <- page + 1
+            if (page > pages)
+               page <- 1
+            .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
+            next
+         }
          x <- grconvertX(key[[1]], from="ndc", to="user")
          y <- grconvertY(key[[2]], from="ndc", to="user")
          if (x >= 1.5 && x <= 8.2 & y <= segpos[1] & y >= segpos[2]) {

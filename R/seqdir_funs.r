@@ -42,6 +42,18 @@
       if (is.numeric(key)) {
          x <- grconvertX(key[[1]], from="ndc", to="user")
          y <- grconvertY(key[[2]], from="ndc", to="user")
+         if (identical(key[[3]], 1) || identical(key[[3]], 2)) {
+            k <- length(seqdir)
+            pages <- max(1, ceiling(k / entriesperpage))
+            if (pages == 1)
+               next
+            oldpage <- page
+            page <- page + 1
+            if (page > pages)
+               page <- 1
+            .drawseqdir(seqdir, seqdirpos, page, entriesperpage)
+            next
+         }
          if (x >= 1.8 && x <= 8 && y <= segpos[1] && y >= segpos[2]) {
             click <- which(y < ypos + dist & y > ypos - dist)
             click <- (page - 1) * entriesperpage + click
