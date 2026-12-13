@@ -4,6 +4,8 @@
    col.help  <- .get("col.help")
    font.mono <- .get("font.mono")
 
+   entriesperpage <- .get("entriesperpage")
+
    # if there is no .bookmarks file, exit
 
    if (!file.exists(file.path(seqdir[seqdirpos], ".bookmarks"))) {
@@ -38,8 +40,9 @@
    num <- 0L
    keymode <- "select"
    whichpos <- 1L
+   page <- 1
 
-   tmp <- .drawbookmarks(bookmarks)
+   tmp <- .drawbookmarks(bookmarks, page, entriesperpage)
    cex <- tmp$cex
    ypos <- tmp$ypos
    dist <- tmp$dist
@@ -75,22 +78,23 @@
          y <- grconvertY(key[[2]], from="ndc", to="user")
          if (x >= 1.5 && x <= 8.2 & y <= segpos[1] & y >= segpos[2]) {
             click <- which(y < ypos + dist & y > ypos - dist)
+            click <- (page - 1) * entriesperpage + click
             if (length(click) == 1L) {
                if (keymode=="select") {
                   bookmark <- bookmarks[click]
-                  .drawbookmarks(bookmarks, sel=click)
+                  .drawbookmarks(bookmarks, page, entriesperpage, sel=click)
                   break
                }
                if (keymode=="remove") {
                   bookmarks <- bookmarks[-click]
-                  num <- 0L
-                  whichpos <- 1L
-                  keymode <- "select"
-                  tmp <- .drawbookmarks(bookmarks)
+                  tmp <- .drawbookmarks(bookmarks, page, entriesperpage)
                   cex <- tmp$cex
                   ypos <- tmp$ypos
                   dist <- tmp$dist
                   segpos <- tmp$segpos
+                  num <- 0L
+                  whichpos <- 1L
+                  keymode <- "select"
                }
                if (keymode=="position") {
                   if (whichpos==1L) {
@@ -107,7 +111,7 @@
                      bookmarktomove <- bookmarks[posfrom]
                      bookmarks <- bookmarks[-posfrom]
                      bookmarks <- append(bookmarks, bookmarktomove, after=posto-1)
-                     .drawbookmarks(bookmarks)
+                     .drawbookmarks(bookmarks, page, entriesperpage)
                      next
                   }
                }
@@ -140,7 +144,37 @@
 
       if (.iskey(key, "showhelp")) {
          .showhelp.bookmarks()
-         .drawbookmarks(bookmarks)
+         .drawbookmarks(bookmarks, page, entriesperpage)
+         next
+      }
+
+      # down/right to show next page
+
+      if (identical(key, "Down") || identical(key, "Right")) {
+         k <- length(bookmarks)
+         pages <- k %/% entriesperpage + 1
+         if (pages == 1)
+            next
+         oldpage <- page
+         page <- page + 1
+         if (page > pages)
+            page <- 1
+         .drawbookmarks(bookmarks, page, entriesperpage)
+         next
+      }
+
+      # up/left to show previous page
+
+      if (identical(key, "Up") || identical(key, "Left")) {
+         k <- length(bookmarks)
+         pages <- k %/% entriesperpage + 1
+         if (pages == 1)
+            next
+         oldpage <- page
+         page <- page - 1
+         if (page < 1)
+            page <- pages
+         .drawbookmarks(bookmarks, page, entriesperpage)
          next
       }
 
@@ -170,7 +204,7 @@
          }
          if (keymode=="select") {
             bookmark <- bookmarks[num]
-            .drawbookmarks(bookmarks, sel=num)
+            .drawbookmarks(bookmarks, page, entriesperpage, sel=num)
             break
          }
          if (keymode=="remove") {
@@ -178,7 +212,7 @@
             num <- 0L
             whichpos <- 1L
             keymode <- "select"
-            tmp <- .drawbookmarks(bookmarks)
+            tmp <- .drawbookmarks(bookmarks, page, entriesperpage)
             cex <- tmp$cex
             ypos <- tmp$ypos
             dist <- tmp$dist
@@ -199,7 +233,7 @@
                bookmarktomove <- bookmarks[posfrom]
                bookmarks <- bookmarks[-posfrom]
                bookmarks <- append(bookmarks, bookmarktomove, after=posto-1)
-               .drawbookmarks(bookmarks)
+               .drawbookmarks(bookmarks, page, entriesperpage)
                next
             }
          }
@@ -211,7 +245,7 @@
          if (nchar(num) == 1L) {
             num <- 0L
          } else {
-            num <- as.numeric(substr(num, 1L, nchar(num)-1L))
+            num <- as.integer(substr(num, 1L, nchar(num)-1L))
          }
          next
       }
@@ -260,30 +294,38 @@
 
 }
 
-.drawbookmarks <- function(bookmarks, sel=NULL) {
+.drawbookmarks <- function(bookmarks, page, entriesperpage, sel=NULL) {
 
+   col.bg    <- .get("col.bg")
    col.help  <- .get("col.help")
    font.mono <- .get("font.mono")
+
+   k <- length(bookmarks)
+   pages <- k %/% entriesperpage + 1
 
    dev.hold()
 
    .drawbox()
 
-   bookmarks2 <- bookmarks
-   bookmarkslen <- nchar(bookmarks2)
    maxlen <- 80L
-   bookmarks2 <- sapply(bookmarks2, function(x) if (nchar(x) >= maxlen) paste0("...", substr(x, max(1L,nchar(x)-maxlen), nchar(x))) else x, USE.NAMES=FALSE)
+   bookmarkslen <- nchar(bookmarks)
+   bookmarks <- sapply(bookmarks, function(x) if (isTRUE(nchar(x) > maxlen)) paste0("...", substr(x, max(1L,nchar(x)-maxlen+4L), nchar(x))) else x, USE.NAMES=FALSE)
 
-   tab <- data.frame(sub("\\.rds$", "", bookmarks2))
+   tab <- data.frame(sub("\\.rds$", "", bookmarks))
    names(tab) <- ""
    txt <- capture.output(print(tab, right=FALSE, print.gap=2))[-1]
    txt <- c(.text("bookmarks"), "", txt, "")
 
    ypos1 <- 8
-   ypos2 <- max(2.5, 8-0.75*length(bookmarks2))
-   ypos <- seq(ypos1, ypos2, length.out=length(txt))
+   ypos2 <- 2.5
+   ypos <- seq(ypos1, ypos2, length.out=entriesperpage+3)
 
+   #tmp <- paste0(rep(" ", max(70L, nchar(txt[1]))), collapse="")
+   #cex <- .findcex(tmp, font=font.mono, x1=1.8, x2=7.5, y1=ypos1, y2=ypos2, mincex=1)
    cex <- .findcex(txt, font=font.mono, x1=1.8, x2=8.2, y1=ypos1, y2=ypos2, mincex=1.1)
+
+   toshow <- c(1:2, (page - 1) * entriesperpage + 3:(entriesperpage+2), length(txt))
+   txt <- txt[toshow]
 
    segpos <- c(ypos[2], ypos[length(ypos)])
    segments(1.8, segpos[1], 8.2, segpos[1], col=col.help)
@@ -296,6 +338,11 @@
 
    dist <- (ypos[1] - ypos[2]) / 2
    ypos <- ypos[3:(length(ypos)-1)]
+
+   if (pages > 1) {
+      rect(4.5, 2.5-dist*0.9, 5.5, 2.5+dist*0.9, col=col.bg, border=NA)
+      text(5, 2.5, paste0(page, " / ", pages), cex=cex, family=font.mono, col=col.help)
+   }
 
    dev.flush()
 
@@ -318,6 +365,7 @@
       "r        - remove a bookmark",
       "R        - remove all bookmarks",
       "p        - change position of a bookmark",
+      "\U00002190 / \U00002192    - go back / forward one page",
       "F1       - show this help")
 
    }
@@ -330,6 +378,7 @@
       "r        - Lesezeichen entfernen",
       "R        - alle Lesezeichen entfernen",
       "p        - Position von Lesezeichen \U000000E4ndern",
+      "\U00002190 / \U00002192    - eine Seite zur\U000000FCck / vorw\U000000E4rts gehen",
       "F1       - diese Hilfe anzeigen")
 
    }

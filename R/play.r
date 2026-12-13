@@ -30,8 +30,8 @@ play <- function(lang="en", online, ...) {
 
    ddd <- list(...)
 
-   defaults <- list(player="", seqdir="", seqdirpos=1, mode="add", welcome=TRUE, advanced=FALSE, flush=FALSE, selmode="score_random", timed=FALSE, timepermove=5, showwhich="searchterms",
-                    expval=2, target=0, multiplier=0.8, adjustwrong=40, adjusthint=20, showeval=TRUE, evalsteps=5, movestoshow=5,
+   defaults <- list(player="", seqdir="", seqdirpos=1L, mode="add", welcome=TRUE, advanced=FALSE, flush=FALSE, selmode="score_random", timed=FALSE, timepermove=5, searchshow="searchterms",
+                    expval=2, target=0, multiplier=0.8, adjustwrong=40, adjusthint=20, showeval=TRUE, evalsteps=5, movestoshow=5, entriesperpage=12,
                     showcoords=TRUE, showtransp=TRUE, showmatdiff=TRUE, showbestnumber=FALSE, san=TRUE, piecesymbols=1, wait=TRUE, delay=0.5, idletime=120, mintime=60, sleepadj=0, volume=50,
                     showgraph=FALSE, repmistake=FALSE, zenmode=FALSE, compseq=TRUE,
                     cex=1, cex.top=1.4, cex.bot=0.7, cex.eval=0.5, cex.coords=0.85, cex.matdiff=1.1, cex.plots=1.0, cex.glyphs=1.6, cex.lichess=0.8,
@@ -57,7 +57,7 @@ play <- function(lang="en", online, ...) {
 
    # ensure that argument values passed via ... are sensible and expand elements as needed
 
-   seqdirpos <- round(seqdirpos)
+   seqdirpos <- as.integer(round(seqdirpos))
    if (!is.element(mode, c("add","test","play","analysis")))
       mode <- "add"
    timepermove <- max(1, timepermove)
@@ -75,6 +75,8 @@ play <- function(lang="en", online, ...) {
    evalsteps <- round(evalsteps)
    movestoshow <- max(0, movestoshow)
    movestoshow <- round(movestoshow)
+   entriesperpage <- max(4, entriesperpage)
+   entriesperpage <- round(entriesperpage)
    piecesymbols <- min(3, max(1, piecesymbols))
    piecesymbols <- round(piecesymbols)
    delay <- max(0, delay)
@@ -151,8 +153,8 @@ play <- function(lang="en", online, ...) {
       success <- dir.create(configdir, recursive=TRUE)
       if (!success)
          stop(.text("dircreateerror"), call.=FALSE)
-      settings <- list(lang=lang, player=player, seqdir=seqdir, seqdirpos=seqdirpos, welcome=welcome, advanced=advanced, flush=flush, selmode=selmode, timed=timed, timepermove=timepermove, showwhich=showwhich,
-                       expval=expval, target=target, multiplier=multiplier, adjustwrong=adjustwrong, adjusthint=adjusthint, showeval=showeval, evalsteps=evalsteps, movestoshow=movestoshow,
+      settings <- list(lang=lang, player=player, seqdir=seqdir, seqdirpos=seqdirpos, welcome=welcome, advanced=advanced, flush=flush, selmode=selmode, timed=timed, timepermove=timepermove, searchshow=searchshow,
+                       expval=expval, target=target, multiplier=multiplier, adjustwrong=adjustwrong, adjusthint=adjusthint, showeval=showeval, evalsteps=evalsteps, movestoshow=movestoshow, entriesperpage=entriesperpage,
                        showcoords=showcoords, showtransp=showtransp, showmatdiff=showmatdiff, showbestnumber=showbestnumber, san=san, piecesymbols=piecesymbols, wait=wait, delay=delay, idletime=idletime, mintime=mintime, sleepadj=sleepadj, volume=volume,
                        showgraph=showgraph, repmistake=repmistake, zenmode=zenmode, compseq=compseq,
                        cex=cex, cex.top=cex.top, cex.bot=cex.bot, cex.eval=cex.eval, cex.coords=cex.coords, cex.matdiff=cex.matdiff, cex.plots=cex.plots, cex.glyphs=cex.glyphs, cex.lichess=cex.lichess,
@@ -184,8 +186,8 @@ play <- function(lang="en", online, ...) {
          }
       }
       sfpath <- suppressWarnings(normalizePath(sfpath))
-      settings <- list(lang=lang, player=player, seqdir=seqdir, seqdirpos=seqdirpos, welcome=welcome, advanced=advanced, flush=flush, selmode=selmode, timed=timed, timepermove=timepermove, showwhich=showwhich,
-                       expval=expval, target=target, multiplier=multiplier, adjustwrong=adjustwrong, adjusthint=adjusthint, showeval=showeval, evalsteps=evalsteps, movestoshow=movestoshow,
+      settings <- list(lang=lang, player=player, seqdir=seqdir, seqdirpos=seqdirpos, welcome=welcome, advanced=advanced, flush=flush, selmode=selmode, timed=timed, timepermove=timepermove, searchshow=searchshow,
+                       expval=expval, target=target, multiplier=multiplier, adjustwrong=adjustwrong, adjusthint=adjusthint, showeval=showeval, evalsteps=evalsteps, movestoshow=movestoshow, entriesperpage=entriesperpage,
                        showcoords=showcoords, showtransp=showtransp, showmatdiff=showmatdiff, showbestnumber=TRUE, san=san, piecesymbols=piecesymbols, wait=wait, delay=delay, idletime=idletime, mintime=mintime, sleepadj=sleepadj, volume=volume,
                        showgraph=showgraph, repmistake=repmistake, zenmode=zenmode, compseq=compseq,
                        cex=cex, cex.top=cex.top, cex.bot=cex.bot, cex.eval=cex.eval, cex.coords=cex.coords, cex.matdiff=cex.matdiff, cex.plots=cex.plots, cex.glyphs=cex.glyphs, cex.lichess=cex.lichess,
@@ -270,7 +272,8 @@ play <- function(lang="en", online, ...) {
    assign("showlibar", showlibar, envir=.chesstrainer)
    assign("lastapirequest", proc.time()[[3]], envir=.chesstrainer)
    assign("evalsteps", evalsteps, envir=.chesstrainer)
-   assign("showwhich", showwhich, envir=.chesstrainer)
+   assign("entriesperpage", entriesperpage, envir=.chesstrainer)
+   assign("searchshow", searchshow, envir=.chesstrainer)
    assign("shortcuts", shortcuts, envir=.chesstrainer)
 
    # create cache directories
@@ -310,15 +313,15 @@ play <- function(lang="en", online, ...) {
          seqdir <- seqdir[direxists]
          if (length(seqdir) == 0L)
             seqdir <- ""
-         seqdirpos <- 1
+         seqdirpos <- 1L
          settings$seqdir <- seqdir
          settings$seqdirpos <- seqdirpos
          saveRDS(settings, file=file.path(configdir, "settings.rds"))
       }
 
-      if (seqdirpos < 1 || seqdirpos > length(seqdir)) {
-         seqdirpos <- 1
-         settings$seqdirpos <- 1
+      if (seqdirpos < 1L || seqdirpos > length(seqdir)) {
+         seqdirpos <- 1L
+         settings$seqdirpos <- 1L
          saveRDS(settings, file=file.path(configdir, "settings.rds"))
       }
 
@@ -341,7 +344,7 @@ play <- function(lang="en", online, ...) {
          if (identical(copyseqs, "") || .confirm(copyseqs))
             file.copy(list.files(system.file("sequences", package="chesstrainer"), full.names=TRUE, pattern="\\.rds$"), seqdir)
       }
-      seqdirpos <- 1
+      seqdirpos <- 1L
       settings$seqdir <- seqdir
       settings$seqdirpos <- seqdirpos
       saveRDS(settings, file=file.path(configdir, "settings.rds"))
@@ -3789,10 +3792,10 @@ play <- function(lang="en", online, ...) {
                if (is.null(tmp))
                   next
 
-               if (!identical(showwhich, tmp$showwhich)) {
-                  showwhich <- tmp$showwhich
-                  assign("showwhich", showwhich, envir=.chesstrainer)
-                  settings$showwhich <- showwhich
+               if (!identical(searchshow, tmp$searchshow)) {
+                  searchshow <- tmp$searchshow
+                  assign("searchshow", searchshow, envir=.chesstrainer)
+                  settings$searchshow <- searchshow
                   saveRDS(settings, file=file.path(configdir, "settings.rds"))
                }
 
@@ -4153,12 +4156,12 @@ play <- function(lang="en", online, ...) {
                   orsearch <- TRUE
                   searchterm <- substr(searchterm, 3L, nchar(searchterm))
                }
-               tmp <- suppressWarnings(try(grep(searchterm, files.all), silent=TRUE))
-               if (inherits(tmp, "try-error") || length(grep(searchterm, files.all)) == 0L) {
+               tmp <- suppressWarnings(try(grep(searchterm, files.all, perl=TRUE), silent=TRUE))
+               if (inherits(tmp, "try-error") || length(grep(searchterm, files.all, perl=TRUE)) == 0L) {
                   cat(.text("noseqsfound"))
                } else {
                   if (.iskey(click, "searchseqsshow")) {
-                     tmp <- grepl(searchterm, files.all)
+                     tmp <- grepl(searchterm, files.all, perl=TRUE)
                      tab <- data.frame(Name=files.all[tmp])
                      tab$Name <- format(tab$Name, justify="left")
                      names(tab)[1] <- ""
@@ -4166,14 +4169,14 @@ play <- function(lang="en", online, ...) {
                      print(tab, print.gap=2)
                   } else {
                      if (andsearch || orsearch) {
-                        selected2 <- grepl(searchterm, files.all)
+                        selected2 <- grepl(searchterm, files.all, perl=TRUE)
                         selected2 <- list.files(seqdir[seqdirpos], pattern="\\.rds$")[selected2]
                         if (andsearch)
                            selected <- intersect(selected, selected2)
                         if (orsearch)
                            selected <- union(selected, selected2)
                      } else {
-                        selected <- grepl(searchterm, files.all)
+                        selected <- grepl(searchterm, files.all, perl=TRUE)
                         selected <- list.files(seqdir[seqdirpos], pattern="\\.rds$")[selected]
                      }
                      cat(.text("numseqfound", length(selected)))
@@ -4196,13 +4199,13 @@ play <- function(lang="en", online, ...) {
                if (!is.null(selected)) {
                   .texttop(.text("allseqselected"), sleep=1, showlast=FALSE)
                   selected <- NULL
-                  mode <- oldmode <- "add"
-                  assign("mode", mode, envir=.chesstrainer)
-                  assign("seed", get(".Random.seed", envir=.GlobalEnv, inherits=FALSE), envir=.chesstrainer)
-                  .newround(seqno1=TRUE)
                } else {
                   .texttop(.text("allseqalreadyselected"), sleep=1)
                }
+               mode <- oldmode <- "add"
+               assign("mode", mode, envir=.chesstrainer)
+               assign("seed", get(".Random.seed", envir=.GlobalEnv, inherits=FALSE), envir=.chesstrainer)
+               .newround(seqno1=TRUE)
                next
             }
 
@@ -4584,7 +4587,8 @@ play <- function(lang="en", online, ...) {
                oldtimed <- timed
                oldmar <- mar
                oldshoweval <- showeval
-               tmp <- .mainsettings(devhold=TRUE, lang, piecesymbols, paste0(showeval, collapse=","), showcoords, showmatdiff, showbestnumber, san, timed, zenmode, wait, repmistake, showgraph, compseq, showtransp, mar, volume, delay, sleepadj)
+               oldshowlibar <- showlibar
+               tmp <- .mainsettings(devhold=TRUE, lang, piecesymbols, paste0(showeval, collapse=","), showlibar, showcoords, showmatdiff, showbestnumber, san, timed, zenmode, wait, repmistake, showgraph, compseq, showtransp, mar, volume, delay, sleepadj, entriesperpage)
                while (tmp$restart) {
                   lang <- tmp$lang
                   mar <- tmp$mar
@@ -4599,13 +4603,14 @@ play <- function(lang="en", online, ...) {
                      .drawevalbar(sub$moves$eval[i-1L], i=i, starteval=starteval, flip=flip, showeval=showeval[[mode]])
                      .drawlibar(.get("lasttotals"), flip=flip)
                      assign("evalsteps", .get("evalsteps"), envir=.chesstrainer)
-                     tmp <- .mainsettings(devhold=FALSE, lang, piecesymbols, paste0(showeval, collapse=","), showcoords, showmatdiff, showbestnumber, san, timed, zenmode, wait, repmistake, showgraph, compseq, showtransp, mar, volume, delay, sleepadj)
+                     tmp <- .mainsettings(devhold=FALSE, lang, piecesymbols, paste0(showeval, collapse=","), showlibar, showcoords, showmatdiff, showbestnumber, san, timed, zenmode, wait, repmistake, showgraph, compseq, showtransp, mar, volume, delay, sleepadj, entriesperpage)
                   } else {
-                     tmp <- .mainsettings(devhold=TRUE, lang, piecesymbols, paste0(showeval, collapse=","), showcoords, showmatdiff, showbestnumber, san, timed, zenmode, wait, repmistake, showgraph, compseq, showtransp, mar, volume, delay, sleepadj)
+                     tmp <- .mainsettings(devhold=TRUE, lang, piecesymbols, paste0(showeval, collapse=","), showlibar, showcoords, showmatdiff, showbestnumber, san, timed, zenmode, wait, repmistake, showgraph, compseq, showtransp, mar, volume, delay, sleepadj, entriesperpage)
                   }
                }
                piecesymbols   <- tmp$piecesymbols
                showeval       <- tmp$showeval
+               showlibar      <- tmp$showlibar
                showcoords     <- tmp$showcoords
                showmatdiff    <- tmp$showmatdiff
                showbestnumber <- tmp$showbestnumber
@@ -4621,7 +4626,9 @@ play <- function(lang="en", online, ...) {
                volume         <- tmp$volume
                delay          <- tmp$delay
                sleepadj       <- tmp$sleepadj
+               entriesperpage <- tmp$entriesperpage
                assign("piecesymbols", piecesymbols, envir=.chesstrainer)
+               assign("showlibar", showlibar, envir=.chesstrainer)
                assign("showcoords", showcoords, envir=.chesstrainer)
                assign("showmatdiff", showmatdiff, envir=.chesstrainer)
                assign("showbestnumber", showbestnumber, envir=.chesstrainer)
@@ -4631,6 +4638,7 @@ play <- function(lang="en", online, ...) {
                assign("mar", mar, envir=.chesstrainer)
                assign("volume", volume, envir=.chesstrainer)
                assign("sleepadj", sleepadj, envir=.chesstrainer)
+               assign("entriesperpage", entriesperpage, envir=.chesstrainer)
                dev.hold()
                .redrawpos(pos, flip=flip)
                .drawannot(circles=circles, arrows=arrows, glyph=glyph)
@@ -4644,6 +4652,7 @@ play <- function(lang="en", online, ...) {
                settings$lang           <- lang
                settings$piecesymbols   <- piecesymbols
                settings$showeval       <- showeval
+               settings$showlibar      <- showlibar
                settings$showcoords     <- showcoords
                settings$showmatdiff    <- showmatdiff
                settings$showbestnumber <- showbestnumber
@@ -4659,6 +4668,7 @@ play <- function(lang="en", online, ...) {
                settings$volume         <- volume
                settings$delay          <- delay
                settings$sleepadj       <- sleepadj
+               settings$entriesperpage <- entriesperpage
                saveRDS(settings, file=file.path(configdir, "settings.rds"))
                if (oldtimed != timed) {
                   if (timed) {
@@ -4673,6 +4683,14 @@ play <- function(lang="en", online, ...) {
                      .drawevalbar(sub$moves$eval[i-1L], i=i, starteval=starteval, flip=flip, showeval=showeval[[mode]])
                   } else {
                      .drawevalbar(clear=TRUE)
+                  }
+               }
+               if (!identical(oldshowlibar, showlibar)) {
+                  if (showlibar) {
+                     if (contliquery)
+                        .liquery(pos, flip, sidetoplay, sidetoplaystart, i, isonline, lichessdb, token, speeds, ratings, liout, lisort, barlen, invertbar, minfreq, minperc)
+                  } else {
+                     .drawlibar(clear=TRUE)
                   }
                }
                next
@@ -5415,8 +5433,10 @@ play <- function(lang="en", online, ...) {
                      if (is.na(click1.x) || is.na(click2.x) || is.na(click1.y) || is.na(click2.y))
                         next
                      if (identical(button, 0L)) {
-                        if (nrow(circles) == 0L && nrow(arrows) == 0L)
+                        if (nrow(circles) == 0L && nrow(arrows) == 0L) {
+                           click.num <- 0
                            next
+                        }
                         if (nrow(circles) >= 1L)
                            circlesvar <- paste0(apply(circles, 1, function(x) paste0("(",x[1],",",x[2],")")), collapse=";")
                         if (nrow(arrows) >= 1L)

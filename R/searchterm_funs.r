@@ -3,11 +3,11 @@
    col.bg    <- .get("col.bg")
    col.help  <- .get("col.help")
    font.mono <- .get("font.mono")
+   switch1   <- .get("switch1")
+   switch2   <- .get("switch2")
 
-   switch1  <- .get("switch1")
-   switch2  <- .get("switch2")
-
-   showwhich <- .get("showwhich")
+   entriesperpage <- .get("entriesperpage")
+   searchshow <- .get("searchshow")
 
    # if there is no .searchterms file, create it
 
@@ -27,6 +27,7 @@
 
       searchterms <- character(0)
       descriptions <- character(0)
+      dates <- double(0)
 
    } else {
 
@@ -34,20 +35,26 @@
 
       searchterms <- dat[[1]]
       descriptions <- dat[[2]]
+      if (ncol(dat) == 3L) {
+         dates <- dat[[3]]
+      } else {
+         dates <- round(rep(as.numeric(Sys.time()), length(searchterms)), digits=2)
+      }
 
    }
 
    cursearchterm2 <- cursearchterm
    cursearchtermlen <- nchar(cursearchterm2)
    maxlen <- 42L
-   cursearchterm2 <- if (nchar(cursearchterm2) >= maxlen) paste0(substr(cursearchterm2, 1L, max(1L,nchar(cursearchterm2)-maxlen)), "...") else cursearchterm2
+   cursearchterm2 <- if (isTRUE(nchar(cursearchterm2) > maxlen)) paste0(substr(cursearchterm2, 1L, maxlen-3L), "...") else cursearchterm2
 
    searchterm <- ""
    num <- 0L
    keymode <- "select"
    whichpos <- 1L
+   page <- 1
 
-   tmp <- .drawsearchterms(searchterms, descriptions, showwhich)
+   tmp <- .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
    cex <- tmp$cex
    ypos <- tmp$ypos
    dist <- tmp$dist
@@ -82,24 +89,27 @@
          y <- grconvertY(key[[2]], from="ndc", to="user")
          if (x >= 1.5 && x <= 8.2 & y <= segpos[1] & y >= segpos[2]) {
             click <- which(y < ypos + dist & y > ypos - dist)
+            click <- (page - 1) * entriesperpage + click
             if (length(click) == 1L) {
                if (keymode=="select") {
                   searchterm <- searchterms[click]
-                  .drawsearchterms(searchterms, descriptions, showwhich, sel=click)
+                  .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage, sel=click)
+                  dates[click] <- round(as.numeric(Sys.time()), digits=2)
                   Sys.sleep(0.5)
                   break
                }
                if (keymode=="remove") {
                   searchterms <- searchterms[-click]
                   descriptions <- descriptions[-click]
-                  num <- 0L
-                  whichpos <- 1L
-                  keymode <- "select"
-                  tmp <- .drawsearchterms(searchterms, descriptions, showwhich)
+                  dates <- dates[-click]
+                  tmp <- .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
                   cex <- tmp$cex
                   ypos <- tmp$ypos
                   dist <- tmp$dist
                   segpos <- tmp$segpos
+                  num <- 0L
+                  whichpos <- 1L
+                  keymode <- "select"
                }
                if (keymode=="position") {
                   if (whichpos==1L) {
@@ -115,11 +125,14 @@
                      keymode <- "select"
                      searchtermtomove <- searchterms[posfrom]
                      descriptiontomove <- descriptions[posfrom]
+                     datestomove <- dates[posfrom]
                      searchterms <- searchterms[-posfrom]
                      descriptions <- descriptions[-posfrom]
+                     dates <- dates[-posfrom]
                      searchterms <- append(searchterms, searchtermtomove, after=posto-1)
                      descriptions <- append(descriptions, descriptiontomove, after=posto-1)
-                     .drawsearchterms(searchterms, descriptions, showwhich)
+                     dates <- append(dates, datestomove, after=posto-1)
+                     .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
                      next
                   }
                }
@@ -152,7 +165,37 @@
 
       if (.iskey(key, "showhelp")) {
          .showhelp.searchterms()
-         .drawsearchterms(searchterms, descriptions, showwhich)
+         .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
+         next
+      }
+
+      # down/right to show next page
+
+      if (identical(key, "Down") || identical(key, "Right")) {
+         k <- length(searchterms)
+         pages <- k %/% entriesperpage + 1
+         if (pages == 1)
+            next
+         oldpage <- page
+         page <- page + 1
+         if (page > pages)
+            page <- 1
+         .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
+         next
+      }
+
+      # up/left to show previous page
+
+      if (identical(key, "Up") || identical(key, "Left")) {
+         k <- length(searchterms)
+         pages <- k %/% entriesperpage + 1
+         if (pages == 1)
+            next
+         oldpage <- page
+         page <- page - 1
+         if (page < 1)
+            page <- pages
+         .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
          next
       }
 
@@ -182,17 +225,19 @@
          }
          if (keymode=="select") {
             searchterm <- searchterms[num]
-            .drawsearchterms(searchterms, descriptions, showwhich, sel=num)
+            .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage, sel=num)
+            dates[num] <- round(as.numeric(Sys.time()), digits=2)
             Sys.sleep(0.5)
             break
          }
          if (keymode=="remove") {
             searchterms <- searchterms[-num]
             descriptions <- descriptions[-num]
+            dates <- dates[-num]
             num <- 0L
             whichpos <- 1L
             keymode <- "select"
-            tmp <- .drawsearchterms(searchterms, descriptions, showwhich)
+            tmp <- .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
             cex <- tmp$cex
             ypos <- tmp$ypos
             dist <- tmp$dist
@@ -212,11 +257,14 @@
                keymode <- "select"
                searchtermtomove <- searchterms[posfrom]
                descriptiontomove <- descriptions[posfrom]
+               datestomove <- dates[posfrom]
                searchterms <- searchterms[-posfrom]
                descriptions <- descriptions[-posfrom]
+               dates <- dates[-posfrom]
                searchterms <- append(searchterms, searchtermtomove, after=posto-1)
                descriptions <- append(descriptions, descriptiontomove, after=posto-1)
-               .drawsearchterms(searchterms, descriptions, showwhich)
+               dates <- append(dates, datestomove, after=posto-1)
+               .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
                next
             }
          }
@@ -228,7 +276,7 @@
          if (nchar(num) == 1L) {
             num <- 0L
          } else {
-            num <- as.numeric(substr(num, 1L, nchar(num)-1L))
+            num <- as.integer(substr(num, 1L, nchar(num)-1L))
          }
          next
       }
@@ -244,9 +292,10 @@
             searchterms <- c(searchterms, cursearchterm)
             eval(expr=switch1)
             description <- readline(prompt=style_bold(.text("description")))
+            dates <- c(dates, round(as.numeric(Sys.time()), digits=2))
             eval(expr=switch2)
             descriptions <- c(descriptions, description)
-            tmp <- .drawsearchterms(searchterms, descriptions, showwhich)
+            tmp <- .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
             cex <- tmp$cex
             ypos <- tmp$ypos
             dist <- tmp$dist
@@ -273,7 +322,7 @@
          if (.confirm(answer)) {
             searchterms <- character(0)
             descriptions <- character(0)
-            tmp <- .drawsearchterms(searchterms, descriptions, showwhich)
+            tmp <- .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
             cex <- tmp$cex
             ypos <- tmp$ypos
             dist <- tmp$dist
@@ -294,8 +343,8 @@
       # t = toggle between showing searchterms and descriptions
 
       if (.iskey(key, "searchtoggle") && length(searchterms) >= 1L) {
-         showwhich <- ifelse(showwhich == "searchterms", "descriptions", "searchterms")
-         tmp <- .drawsearchterms(searchterms, descriptions, showwhich)
+         searchshow <- ifelse(searchshow == "searchterms", "descriptions", "searchterms")
+         tmp <- .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
          cex <- tmp$cex
          ypos <- tmp$ypos
          dist <- tmp$dist
@@ -306,11 +355,12 @@
       # e = to edit the searchterms/descriptions
 
       if (.iskey(key, "searchedit")) {
-         tmp <- data.frame(searchterm=searchterms, description=descriptions)
+         tmp <- data.frame(searchterm=searchterms, description=descriptions, dates=dates)
          tmp <- edit(tmp)
          searchterms <- tmp$searchterm
          descriptions <- tmp$description
-         tmp <- .drawsearchterms(searchterms, descriptions, showwhich)
+         dates <- tmp$dates
+         tmp <- .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
          cex <- tmp$cex
          ypos <- tmp$ypos
          dist <- tmp$dist
@@ -323,27 +373,31 @@
    if (length(searchterms) == 0L) {
       try(file.remove(file.path(seqdir[seqdirpos], ".searchterms")), silent=TRUE)
    } else {
-      write.table(data.frame(searchterms, descriptions), file=file.path(seqdir[seqdirpos], ".searchterms"), sep="\t", na="", col.names=FALSE, row.names=FALSE, quote=FALSE)
+      write.table(data.frame(searchterms, descriptions, dates), file=file.path(seqdir[seqdirpos], ".searchterms"), sep="\t", na="", col.names=FALSE, row.names=FALSE, quote=FALSE)
    }
 
    #.erase(1, 1, 9, 9)
 
-   return(list(searchterm=searchterm, showwhich=showwhich))
+   return(list(searchterm=searchterm, searchshow=searchshow))
 
 }
 
-.drawsearchterms <- function(searchterms, descriptions, showwhich, sel=NULL) {
+.drawsearchterms <- function(searchterms, descriptions, dates, searchshow, page, entriesperpage, sel=NULL) {
 
+   col.bg    <- .get("col.bg")
    col.help  <- .get("col.help")
    font.mono <- .get("font.mono")
+
+   k <- length(searchterms)
+   pages <- k %/% entriesperpage + 1
 
    dev.hold()
 
    .drawbox()
 
-   if (length(searchterms) == 0L) {
+   if (k == 0L) {
 
-      cex <- 1.1
+      cex <- 1.0
       ypos <- NA_real_
       dist <- NA_real_
       segpos <- NA_real_
@@ -352,24 +406,40 @@
 
    } else {
 
-      if (showwhich == "descriptions")
+      if (searchshow == "descriptions")
          searchterms <- descriptions
 
-      searchterms2 <- searchterms
-      searchtermslen <- nchar(searchterms2)
-      maxlen <- 80L
-      searchterms2 <- sapply(searchterms2, function(x) if (nchar(x) >= maxlen) paste0("...", substr(x, max(1L,nchar(x)-maxlen), nchar(x))) else x, USE.NAMES=FALSE)
+      maxlen <- 60L
+      searchtermslen <- nchar(searchterms)
+      searchterms <- sapply(searchterms, function(x) if (isTRUE(nchar(x) > maxlen)) paste0(substr(x, 1L, maxlen-3L), "...") else x, USE.NAMES=FALSE)
 
-      tab <- data.frame(searchterms2)
-      names(tab) <- ""
-      txt <- capture.output(print(tab, right=FALSE, print.gap=2))[-1]
-      txt <- c(.text("searchterms"), "", txt, "")
+      days <- pmax(0, round(as.numeric(Sys.time() - as.POSIXct(dates), units="days")))
+      days <- ifelse(days > 1000, ">1000", days)
+
+      tab <- data.frame(searchterms)
+      names(tab) <- .text("searchterms")
+
+      txt <- capture.output(print(tab, right=FALSE, print.gap=2))
+      txt <- c(txt[1], "", txt[-1], "")
+      txt[1] <- paste0("#", substr(txt[1], 2L, nchar(txt[1])))
 
       ypos1 <- 8
-      ypos2 <- max(2.5, 8-0.75*length(searchterms2))
-      ypos <- seq(ypos1, ypos2, length.out=length(txt))
+      ypos2 <- 2.5
+      ypos <- seq(ypos1, ypos2, length.out=entriesperpage+3)
 
-      cex <- .findcex(txt, font=font.mono, x1=1.8, x2=8.2, y1=ypos1, y2=ypos2, mincex=1.1)
+      tmp <- paste0(rep(" ", max(maxlen, nchar(txt[1]))), collapse="")
+      cex <- .findcex(tmp, font=font.mono, x1=1.8, x2=7.5, y1=ypos1, y2=ypos2, mincex=1)
+
+      toshow <- c(1:2, (page - 1) * entriesperpage + 3:(entriesperpage+2), length(txt))
+      txt <- txt[toshow]
+
+      tab <- data.frame(days)
+      names(tab) <- .text("age")
+      attributes(tab)$row.names <- rep("", nrow(tab))
+
+      days <- capture.output(print(tab, print.gap=2))
+      days <- c(days[1], "", days[-1], "")
+      days <- days[toshow]
 
       segpos <- c(ypos[2], ypos[length(ypos)])
       segments(1.8, segpos[1], 8.2, segpos[1], col=col.help)
@@ -378,10 +448,16 @@
       bold <- c(2,rep(1,length(txt)-1))
       if (!is.null(sel))
          bold[sel+2] <- 2
-      text(1.8, ypos, txt, pos=4, offset=0, cex=cex, family=font.mono, font=bold, col=col.help)
+      text(1.8, ypos, txt,  pos=4, offset=0, cex=cex, family=font.mono, font=bold, col=col.help)
+      text(8.2, ypos, days, pos=2, offset=0, cex=cex, family=font.mono, font=bold, col=col.help)
 
       dist <- (ypos[1] - ypos[2]) / 2
       ypos <- ypos[3:(length(ypos)-1)]
+
+      if (pages > 1) {
+         rect(4.5, 2.5-dist*0.9, 5.5, 2.5+dist*0.9, col=col.bg, border=NA)
+         text(5, 2.5, paste0(page, " / ", pages), cex=cex, family=font.mono, col=col.help)
+      }
 
    }
 
@@ -409,6 +485,7 @@
       "p        - change position of a query",
       "t        - toggle between queries and descriptions",
       "e        - edit queries / descriptions",
+      "\U00002190 / \U00002192    - go back / forward one page",
       "F1       - show this help")
 
    }
@@ -424,6 +501,7 @@
       "p        - Position von Suche \U000000E4ndern",
       "t        - zwischen Suchen und Beschreibungen wechseln",
       "e        - Suchen / Beschreibungen bearbeiten",
+      "\U00002190 / \U00002192    - eine Seite zur\U000000FCck / vorw\U000000E4rts gehen",
       "F1       - diese Hilfe anzeigen")
 
    }
@@ -433,7 +511,7 @@
    .drawbox()
 
    cex <- .findcex(txt, font=font.mono, x1=1.8, x2=8, y1=4.5, y2=7, mincex=1.1)
-   ypos <- seq(7, 4.5, length.out=length(txt))
+   ypos <- seq(7, 4.0, length.out=length(txt))
 
    text(1.8, ypos, txt, pos=4, offset=0, cex=cex, family=font.mono, font=c(2,rep(1, length(txt)-1)), col=col.help)
 

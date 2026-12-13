@@ -851,6 +851,12 @@
                          "Pause adjustment (seconds)"
    ))}
 
+   if (x == "entriesperpage") {
+      return(switch(lang,
+                    de = "Eintr\U000000E4ge pro Seite",
+                         "Entries per page"
+   ))}
+
    if (x == "sfpathsuccess") {
       return(switch(lang,
                     de = "Neuer Pfad wurde erfolgreich gesetzt.\n",
@@ -1859,6 +1865,12 @@
                          "Evaluation bar:"
    ))}
 
+   if (x == "showlibar:") {
+      return(switch(lang,
+                    de = "Lichess Balken:",
+                         "Lichess bar:"
+   ))}
+
    if (x == "addmode") {
       return(switch(lang,
                     de = "Hinzuf\U000000FCgen",
@@ -1897,8 +1909,8 @@
 
    if (x == "showbestnumber") {
       return(switch(lang,
-                    de = "Pfeile nummerieren f\U000000FCr die besten Z\U000000FCge",
-                         "Number arrows for best moves"
+                    de = "Pfeile nummerieren",
+                         "Number arrows"
    ))}
 
    if (x == "san") {
@@ -1921,26 +1933,26 @@
 
    if (x == "wait") {
       return(switch(lang,
-                    de = "Warten nach abgeschlossenen Sequenzen",
-                         "Wait after completed sequences"
+                    de = "Warten nach Sequenzen",
+                         "Wait after sequences"
    ))}
 
    if (x == "repmistake") {
       return(switch(lang,
-                    de = "Sequenzen nach einem Fehler wiederholen",
-                         "Repeat sequences after a mistake"
+                    de = "Nach Fehler wiederholen",
+                         "Repeat after mistake"
    ))}
 
    if (x == "showgraph") {
       return(switch(lang,
-                    de = "Fortschrittsdiagramm am Ende von Sequenzen anzeigen",
-                         "Show progress graph at the end of sequences"
+                    de = "Fortschrittsdiagramm anzeigen",
+                         "Show progress graph"
    ))}
 
    if (x == "compseq") {
       return(switch(lang,
-                    de = "Vergleiche Z\U000000FCge mit den bestehenden Sequenzen",
-                         "Compare moves to the existing sequences"
+                    de = "Z\U000000FCge mit Sequenzen abgleichen",
+                         "Compare moves with sequences"
    ))}
 
    if (x == "showtransp") {
