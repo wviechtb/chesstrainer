@@ -2,7 +2,7 @@ pandoc: '2.5'
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles: {}
-last_built: 2026-12-13T18:49Z
+last_built: 2026-12-17T19:58Z
 urls:
   reference: https://wviechtb.github.io/chesstrainer/reference
   article: https://wviechtb.github.io/chesstrainer/articles

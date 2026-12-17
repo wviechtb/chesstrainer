@@ -40,6 +40,7 @@ play <- function(lang="en", online, ...) {
                     mar=c(5.5, 5.5, 5.5, 5.5), mar2=c(11, 11, 9, 9),
                     lichessdb="lichess", speeds="blitz,rapid,classical", ratings="1200,1400,1600,1800", liout=1, lisort=1, barlen=50, invertbar=FALSE,
                     token="", uselicache=TRUE, showlibar=TRUE, monthslicache=12, minfreq=0, minperc=0,
+                    contanalysis=FALSE, contliquery=FALSE,
                     switch1=ifelse(iswin && isrgui, "bringToTop(-1)",        "invisible()"),
                     switch2=ifelse(iswin && isrgui, "bringToTop(dev.cur())", "invisible()"),
                     quitanim=TRUE, inhibit=FALSE, raster=TRUE) # these are not saved as part of the settings
@@ -162,6 +163,7 @@ play <- function(lang="en", online, ...) {
                        difffun=difffun, difflen=difflen, diffmin=diffmin,
                        mar=mar, mar2=mar2,
                        lichessdb=lichessdb, speeds=speeds, ratings=ratings, liout=liout, lisort=lisort, barlen=barlen, invertbar=invertbar, token=token, uselicache=uselicache, showlibar=showlibar, monthslicache=monthslicache, minfreq=minfreq, minperc=minperc,
+                       contanalysis=contanalysis, contliquery=contliquery,
                        switch1=switch1, switch2=switch2)
       saveRDS(settings, file=file.path(configdir, "settings.rds"))
       cols <- sapply(cols.all, function(x) .get(x))
@@ -195,6 +197,7 @@ play <- function(lang="en", online, ...) {
                        difffun=difffun, difflen=difflen, diffmin=diffmin,
                        mar=mar, mar2=mar2,
                        lichessdb=lichessdb, speeds=speeds, ratings=ratings, liout=liout, lisort=lisort, barlen=barlen, invertbar=invertbar, token=token, uselicache=uselicache, showlibar=showlibar, monthslicache=monthslicache, minfreq=minfreq, minperc=minperc,
+                       contanalysis=contanalysis, contliquery=contliquery,
                        switch1=switch1, switch2=switch2, firstrun=settings$firstrun)
       saveRDS(settings, file=file.path(configdir, "settings.rds"))
       if (file.exists(file.path(configdir, "colors.rds"))) {
@@ -211,6 +214,19 @@ play <- function(lang="en", online, ...) {
          saveRDS(cols, file=file.path(configdir, "colors.rds"))
       }
    }
+
+   # set contliquery=FALSE if there is no saved token
+
+   if (contliquery && (is.null(token) || token == "")) {
+      contliquery <- FALSE
+      settings$contliquery <- contliquery
+      saveRDS(settings, file=file.path(configdir, "settings.rds"))
+   }
+
+   # set contliquery=FALSE when offline (but don't save settings)
+
+   if (contliquery && !isonline)
+      contliquery <- FALSE
 
    # copy shortcuts.txt file to config dir if it doesn't exist; otherwise load it
 
@@ -275,6 +291,7 @@ play <- function(lang="en", online, ...) {
    assign("entriesperpage", entriesperpage, envir=.chesstrainer)
    assign("searchshow", searchshow, envir=.chesstrainer)
    assign("shortcuts", shortcuts, envir=.chesstrainer)
+   assign("contliquery", contliquery, envir=.chesstrainer)
 
    # create cache directories
 
@@ -432,16 +449,12 @@ play <- function(lang="en", online, ...) {
    nextseq      <- FALSE
    oldmode      <- ifelse(mode == "play", "add", mode)
    .difffun     <- eval(parse(text=paste0(".difffun", difffun)))
-   contanalysis <- FALSE
-   contliquery  <- FALSE
    updateall    <- FALSE
    savpos       <- NULL
    upsidedown   <- FALSE
    listseqs     <- FALSE
    isstart      <- TRUE
    searchterm   <- ""
-
-   assign("contliquery", contliquery, envir=.chesstrainer)
 
    # for selmode 'random', need to initalize the state for the random number generator and store it
 
@@ -3422,10 +3435,14 @@ play <- function(lang="en", online, ...) {
                if (!sfrun) {
                   .texttop(.text("nomovewoutsf"), sleep=1.5)
                   contanalysis <- FALSE
+                  settings$contanalysis <- contanalysis
+                  saveRDS(settings, file=file.path(configdir, "settings.rds"))
                   next
                }
                contanalysis <- !contanalysis
                .texttop(.text("contanalysis", contanalysis), sleep=1, showlast=FALSE)
+               settings$contanalysis <- contanalysis
+               saveRDS(settings, file=file.path(configdir, "settings.rds"))
                dev.hold()
                if (contanalysis) {
                   tmp <- .showbestmove(pos, flip, sidetoplay, sidetoplaystart, i, circles, arrows, harrows, glyph, bestmove, evalval, hintdepth, sfproc, sfrun, depth1, multipv1)
@@ -3463,6 +3480,8 @@ play <- function(lang="en", online, ...) {
                contliquery <- !contliquery
                assign("contliquery", contliquery, envir=.chesstrainer)
                .texttop(.text("contliquery", contliquery), sleep=1)
+               settings$contliquery <- contliquery
+               saveRDS(settings, file=file.path(configdir, "settings.rds"))
                if (mode == "play")
                   .textbot(show, showcomp, player, seqdir, seqdirpos, seqname, seqnum, opening, score, rounds, age, difficulty, i, totalmoves, selmode, k, seqno)
                if (contliquery) {
@@ -5866,10 +5885,18 @@ play <- function(lang="en", online, ...) {
                         next
                      }
 
-                     if (.iskey(click, "liquery")) {
+                     if (.iskey(click, "liquery") && !contliquery) {
+                        if (is.null(token) || token == "") {
+                           .texttop(.text("needtoken"), sleep=2)
+                           next
+                        }
+                        if (!isonline) {
+                           .texttop(.text("nointqueryli"), sleep=2)
+                           next
+                        }
                         assign("contliquery", TRUE, envir=.chesstrainer)
                         .liquery(pos, flip, sidetoplay, sidetoplaystart, i, isonline, lichessdb, token, speeds, ratings, liout, lisort, barlen, invertbar, minfreq, minperc)
-                        assign("contliquery", contliquery, envir=.chesstrainer)
+                        assign("contliquery", FALSE, envir=.chesstrainer)
                         next
                      }
 
