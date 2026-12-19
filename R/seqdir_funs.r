@@ -1,4 +1,4 @@
-.seqdirsettings <- function(seqdir, seqdirpos) {
+.seqdirsettings <- function(seqdir, seqdirpos, pageseqdir) {
 
    col.bg    <- .get("col.bg")
    col.help  <- .get("col.help")
@@ -11,7 +11,12 @@
    num <- 0L
    keymode <- "select"
    whichpos <- 1L
-   page <- 1
+   page <- pageseqdir
+   k <- length(seqdir)
+   pages <- max(1, ceiling(k / entriesperpage))
+   if (page > pages)
+      page <- 1
+   page <- max(1, page)
 
    seqdir <- normalizePath(seqdir, winslash="/")
 
@@ -292,7 +297,7 @@
 
    #.erase(1, 1, 9, 9)
 
-   return(list(seqdir=seqdir, seqdirpos=seqdirpos))
+   return(list(seqdir=seqdir, seqdirpos=seqdirpos, page=page))
 
 }
 

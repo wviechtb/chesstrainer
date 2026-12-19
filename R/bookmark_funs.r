@@ -1,4 +1,4 @@
-.bookmarks <- function(seqdir, seqdirpos) {
+.bookmarks <- function(seqdir, seqdirpos, pagebookmarks) {
 
    col.bg    <- .get("col.bg")
    col.help  <- .get("col.help")
@@ -10,7 +10,7 @@
 
    if (!file.exists(file.path(seqdir[seqdirpos], ".bookmarks"))) {
       .texttop(.text("nobookmarks"), sleep=1)
-      return(NA)
+      return(list(bookmark=NA, page=pagebookmarks))
    }
 
    # try to read the .bookmarks file; if it is empty, read.table() generates an error so we exit again
@@ -20,7 +20,7 @@
    if (inherits(tmp, "try-error")) {
       try(file.remove(file.path(seqdir[seqdirpos], ".bookmarks")), silent=TRUE)
       .texttop(.text("nobookmarks"), sleep=1)
-      return(NA)
+      return(list(bookmark=NA, page=pagebookmarks))
    }
 
    # remove duplicates and keep only the existing bookmarks
@@ -33,14 +33,19 @@
    if (length(bookmarks) == 0L) {
       try(file.remove(file.path(seqdir[seqdirpos], ".bookmarks")), silent=TRUE)
       .texttop(.text("nobookmarks"), sleep=1)
-      return(NA)
+      return(list(bookmark=NA, page=pagebookmarks))
    }
 
    bookmark <- ""
    num <- 0L
    keymode <- "select"
    whichpos <- 1L
-   page <- 1
+   page <- pagebookmarks
+   k <- length(bookmarks)
+   pages <- max(1, ceiling(k / entriesperpage))
+   if (page > pages)
+      page <- 1
+   page <- max(1, page)
 
    tmp <- .drawbookmarks(bookmarks, page, entriesperpage)
    cex <- tmp$cex
@@ -304,7 +309,7 @@
 
    #.erase(1, 1, 9, 9)
 
-   return(bookmark)
+   return(list(bookmark=bookmark, page=page))
 
 }
 

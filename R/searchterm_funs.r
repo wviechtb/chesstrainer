@@ -1,4 +1,4 @@
-.searchterms <- function(seqdir, seqdirpos, cursearchterm) {
+.searchterms <- function(seqdir, seqdirpos, cursearchterm, pagesavesearch) {
 
    col.bg    <- .get("col.bg")
    col.help  <- .get("col.help")
@@ -52,7 +52,12 @@
    num <- 0L
    keymode <- "select"
    whichpos <- 1L
-   page <- 1
+   page <- pagesavesearch
+   k <- length(searchterms)
+   pages <- max(1, ceiling(k / entriesperpage))
+   if (page > pages)
+      page <- 1
+   page <- max(1, page)
 
    tmp <- .drawsearchterms(searchterms, descriptions, dates, searchshow, page, entriesperpage)
    cex <- tmp$cex
@@ -392,7 +397,7 @@
 
    #.erase(1, 1, 9, 9)
 
-   return(list(searchterm=searchterm, searchshow=searchshow))
+   return(list(searchterm=searchterm, searchshow=searchshow, page=page))
 
 }
 

@@ -41,6 +41,7 @@ play <- function(lang="en", online, ...) {
                     lichessdb="lichess", speeds="blitz,rapid,classical", ratings="1200,1400,1600,1800", liout=1, lisort=1, barlen=50, invertbar=FALSE,
                     token="", uselicache=TRUE, showlibar=TRUE, monthslicache=12, minfreq=0, minperc=0,
                     contanalysis=FALSE, contliquery=FALSE,
+                    pagesavesearch=1, pagebookmarks=1, pageseqdir=1,
                     switch1=ifelse(iswin && isrgui, "bringToTop(-1)",        "invisible()"),
                     switch2=ifelse(iswin && isrgui, "bringToTop(dev.cur())", "invisible()"),
                     quitanim=TRUE, inhibit=FALSE, raster=TRUE) # these are not saved as part of the settings
@@ -164,6 +165,7 @@ play <- function(lang="en", online, ...) {
                        mar=mar, mar2=mar2,
                        lichessdb=lichessdb, speeds=speeds, ratings=ratings, liout=liout, lisort=lisort, barlen=barlen, invertbar=invertbar, token=token, uselicache=uselicache, showlibar=showlibar, monthslicache=monthslicache, minfreq=minfreq, minperc=minperc,
                        contanalysis=contanalysis, contliquery=contliquery,
+                       pagesavesearch=pagesavesearch, pagebookmarks=pagebookmarks, pageseqdir=pageseqdir,
                        switch1=switch1, switch2=switch2)
       saveRDS(settings, file=file.path(configdir, "settings.rds"))
       cols <- sapply(cols.all, function(x) .get(x))
@@ -198,6 +200,7 @@ play <- function(lang="en", online, ...) {
                        mar=mar, mar2=mar2,
                        lichessdb=lichessdb, speeds=speeds, ratings=ratings, liout=liout, lisort=lisort, barlen=barlen, invertbar=invertbar, token=token, uselicache=uselicache, showlibar=showlibar, monthslicache=monthslicache, minfreq=minfreq, minperc=minperc,
                        contanalysis=contanalysis, contliquery=contliquery,
+                       pagesavesearch=pagesavesearch, pagebookmarks=pagebookmarks, pageseqdir=pageseqdir,
                        switch1=switch1, switch2=switch2, firstrun=settings$firstrun)
       saveRDS(settings, file=file.path(configdir, "settings.rds"))
       if (file.exists(file.path(configdir, "colors.rds"))) {
@@ -3717,7 +3720,8 @@ play <- function(lang="en", online, ...) {
             # > to select / manage bookmarks
 
             if (.iskey(click, "bookmarks")) {
-               bookmark <- .bookmarks(seqdir, seqdirpos) # returns NA if bookmark screen was not draw
+               tmp <- .bookmarks(seqdir, seqdirpos, pagebookmarks) # returns NA if bookmark screen was not draw
+               bookmark <- tmp$bookmark
                if (isTRUE(bookmark != "")) { # only TRUE if bookmark is neither NA nor ""
                   proc.start <- proc.time()[[3]]
                   selected <- grepl(bookmark, files.all)
@@ -3735,6 +3739,11 @@ play <- function(lang="en", online, ...) {
                      dev.flush()
                   }
                   # note: if 'bookmark' is NA, then we don't need to redraw, because nothing has been drawn by .bookmarks()
+               }
+               if (!identical(pagebookmarks, tmp$page)) {
+                  pagebookmarks <- tmp$page
+                  settings$pagebookmarks <- pagesavesearch
+                  saveRDS(settings, file=file.path(configdir, "settings.rds"))
                }
                next
             }
@@ -3806,7 +3815,7 @@ play <- function(lang="en", online, ...) {
 
             if (.iskey(click, "saveselsearch")) {
 
-               tmp <- .searchterms(seqdir, seqdirpos, cursearchterm=searchterm)
+               tmp <- .searchterms(seqdir, seqdirpos, cursearchterm=searchterm, pagesavesearch=pagesavesearch)
 
                if (is.null(tmp))
                   next
@@ -3815,6 +3824,12 @@ play <- function(lang="en", online, ...) {
                   searchshow <- tmp$searchshow
                   assign("searchshow", searchshow, envir=.chesstrainer)
                   settings$searchshow <- searchshow
+                  saveRDS(settings, file=file.path(configdir, "settings.rds"))
+               }
+
+               if (!identical(pagesavesearch, tmp$page)) {
+                  pagesavesearch <- tmp$page
+                  settings$pagesavesearch <- pagesavesearch
                   saveRDS(settings, file=file.path(configdir, "settings.rds"))
                }
 
@@ -4826,7 +4841,7 @@ play <- function(lang="en", online, ...) {
             # F9 to select / manage sequence directories
 
             if (.iskey(click, "seqdirsettings")) {
-               tmp <- .seqdirsettings(seqdir, seqdirpos)
+               tmp <- .seqdirsettings(seqdir, seqdirpos, pageseqdir)
                seqdirold <- seqdir
                seqdirposold <- seqdirpos
                seqdir <- tmp$seqdir
@@ -4834,6 +4849,11 @@ play <- function(lang="en", online, ...) {
                settings$seqdir <- seqdir
                settings$seqdirpos <- seqdirpos
                saveRDS(settings, file=file.path(configdir, "settings.rds"))
+               if (!identical(pageseqdir, tmp$page)) {
+                  pageseqdir <- tmp$page
+                  settings$pageseqdir <- pageseqdir
+                  saveRDS(settings, file=file.path(configdir, "settings.rds"))
+               }
                if (!identical(seqdir, seqdirold) || !identical(seqdirpos, seqdirposold)) {
                   selected   <- NULL
                   filename   <- ""
