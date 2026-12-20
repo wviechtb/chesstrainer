@@ -30,7 +30,7 @@ play <- function(lang="en", online, ...) {
 
    ddd <- list(...)
 
-   defaults <- list(player="", seqdir="", seqdirpos=1L, mode="add", welcome=TRUE, advanced=FALSE, flush=FALSE, selmode="score_random", timed=FALSE, timepermove=5, searchshow="searchterms",
+   defaults <- list(player="", seqdir="", seqdirpos=1L, mode="add", startdelay=0, welcome=TRUE, advanced=FALSE, flush=FALSE, selmode="score_random", timed=FALSE, timepermove=5, searchshow="searchterms",
                     expval=2, target=0, multiplier=0.8, adjustwrong=40, adjusthint=20, showeval=TRUE, evalsteps=5, movestoshow=5, entriesperpage=12,
                     showcoords=TRUE, showtransp=TRUE, showmatdiff=TRUE, showbestnumber=FALSE, san=TRUE, piecesymbols=1, wait=TRUE, delay=0.5, idletime=120, mintime=60, sleepadj=0, volume=50,
                     showgraph=FALSE, repmistake=FALSE, zenmode=FALSE, compseq=TRUE,
@@ -155,7 +155,7 @@ play <- function(lang="en", online, ...) {
       success <- dir.create(configdir, recursive=TRUE)
       if (!success)
          stop(.text("dircreateerror"), call.=FALSE)
-      settings <- list(lang=lang, player=player, seqdir=seqdir, seqdirpos=seqdirpos, welcome=welcome, advanced=advanced, flush=flush, selmode=selmode, timed=timed, timepermove=timepermove, searchshow=searchshow,
+      settings <- list(lang=lang, player=player, seqdir=seqdir, seqdirpos=seqdirpos, startdelay=startdelay, welcome=welcome, advanced=advanced, flush=flush, selmode=selmode, timed=timed, timepermove=timepermove, searchshow=searchshow,
                        expval=expval, target=target, multiplier=multiplier, adjustwrong=adjustwrong, adjusthint=adjusthint, showeval=showeval, evalsteps=evalsteps, movestoshow=movestoshow, entriesperpage=entriesperpage,
                        showcoords=showcoords, showtransp=showtransp, showmatdiff=showmatdiff, showbestnumber=showbestnumber, san=san, piecesymbols=piecesymbols, wait=wait, delay=delay, idletime=idletime, mintime=mintime, sleepadj=sleepadj, volume=volume,
                        showgraph=showgraph, repmistake=repmistake, zenmode=zenmode, compseq=compseq,
@@ -190,7 +190,7 @@ play <- function(lang="en", online, ...) {
          }
       }
       sfpath <- suppressWarnings(normalizePath(sfpath))
-      settings <- list(lang=lang, player=player, seqdir=seqdir, seqdirpos=seqdirpos, welcome=welcome, advanced=advanced, flush=flush, selmode=selmode, timed=timed, timepermove=timepermove, searchshow=searchshow,
+      settings <- list(lang=lang, player=player, seqdir=seqdir, seqdirpos=seqdirpos, startdelay=startdelay, welcome=welcome, advanced=advanced, flush=flush, selmode=selmode, timed=timed, timepermove=timepermove, searchshow=searchshow,
                        expval=expval, target=target, multiplier=multiplier, adjustwrong=adjustwrong, adjusthint=adjusthint, showeval=showeval, evalsteps=evalsteps, movestoshow=movestoshow, entriesperpage=entriesperpage,
                        showcoords=showcoords, showtransp=showtransp, showmatdiff=showmatdiff, showbestnumber=TRUE, san=san, piecesymbols=piecesymbols, wait=wait, delay=delay, idletime=idletime, mintime=mintime, sleepadj=sleepadj, volume=volume,
                        showgraph=showgraph, repmistake=repmistake, zenmode=zenmode, compseq=compseq,
@@ -1170,6 +1170,8 @@ play <- function(lang="en", online, ...) {
          .listseqs(mode, k, files, files.all, selected, scores.selected, age.selected, rounds.selected, difficulty.selected, probvals.selected, seqname)
          listseqs <- FALSE
       }
+
+      Sys.sleep(startdelay)
 
       # show welcome screen (only once per session and only if welcome is TRUE)
 
