@@ -1136,6 +1136,7 @@ play <- function(lang="en", online, ...) {
             Sys.sleep(0.2)
             dev.control(displaylist="inhibit")
          }
+         Sys.sleep(startdelay)
       }
 
       isstart <- FALSE
@@ -1170,8 +1171,6 @@ play <- function(lang="en", online, ...) {
          .listseqs(mode, k, files, files.all, selected, scores.selected, age.selected, rounds.selected, difficulty.selected, probvals.selected, seqname)
          listseqs <- FALSE
       }
-
-      Sys.sleep(startdelay)
 
       # show welcome screen (only once per session and only if welcome is TRUE)
 
