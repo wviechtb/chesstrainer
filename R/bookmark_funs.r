@@ -341,7 +341,8 @@
 
    #tmp <- paste0(rep(" ", max(70L, nchar(txt[1]))), collapse="")
    #cex <- .findcex(tmp, font=font.mono, x1=1.8, x2=7.5, y1=ypos1, y2=ypos2, mincex=1)
-   cex <- .findcex(txt, font=font.mono, x1=1.8, x2=8.2, y1=ypos1, y2=ypos2, mincex=1.1)
+   #cex <- .findcex(txt, font=font.mono, x1=1.8, x2=8.2, y1=ypos1, y2=ypos2, mincex=1.1)
+   cex <- .findcex(c(txt, paste0(rep(" ", 55L), collapse="")), font=font.mono, x1=1.8, x2=8.2, y1=ypos1, y2=ypos2, mincex=1)
 
    toshow <- c(1:2, (page - 1) * entriesperpage + 3:(entriesperpage+2), length(txt))
    txt <- txt[toshow]

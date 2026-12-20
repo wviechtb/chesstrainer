@@ -231,7 +231,7 @@ play <- function(lang="en", online, ...) {
    if (contliquery && !isonline)
       contliquery <- FALSE
 
-   # copy shortcuts.txt file to config dir if it doesn't exist; otherwise load it
+   # copy shortcuts.txt file to config dir if it doesn't exist; then load it
 
    if (!file.exists(file.path(configdir, "shortcuts.txt"))) {
       cat(style_bold(.text("copyshortcuts")))
@@ -240,8 +240,9 @@ play <- function(lang="en", online, ...) {
    } else {
       cat(style_bold(.text("loadshortcuts")))
       cat(file.path(configdir, "shortcuts.txt"), "\n")
-      shortcuts <- read.table(file.path(configdir, "shortcuts.txt"), header=FALSE, col.names=c("key", "purpose"), allowEscapes=TRUE)
    }
+
+   shortcuts <- read.table(file.path(configdir, "shortcuts.txt"), header=FALSE, col.names=c("key", "purpose"), allowEscapes=TRUE)
 
    # make sure that switch1/switch2 only make use of bringToTop() under Windows when using RGui
 
