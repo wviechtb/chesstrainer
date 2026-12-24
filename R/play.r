@@ -62,6 +62,7 @@ play <- function(lang="en", online, ...) {
    seqdirpos <- as.integer(round(seqdirpos))
    if (!is.element(mode, c("add","test","play","analysis")))
       mode <- "add"
+   startdelay <- max(0, startdelay)
    timepermove <- max(1, timepermove)
    expval <- max(0, expval)
    target <- min(100, max(0, target))
@@ -493,21 +494,21 @@ play <- function(lang="en", online, ...) {
       yuser <- grconvertY(y, from="ndc", to="user")
       #cat("x =", xuser, " y =", yuser, "\n")
       if (xuser >= 0 && xuser <= 3 && yuser >= 0.40 && yuser <= 0.50)
-         return(" ")
+         return(shortcuts$key[shortcuts$purpose=="switchmode"])
       if (mode == "add" && xuser >= 0 && xuser <= 2 && yuser >= 0.25 && yuser <= 0.35)
-         return("z")
+         return(shortcuts$key[shortcuts$purpose=="show"])
       if (mode == "add" && length(seqdir) > 1L && xuser >= 0 && xuser <= 3 && yuser >= -0.20 && yuser <= -0.10)
-         return("F9")
+         return(shortcuts$key[shortcuts$purpose=="seqdirsettings"])
       if (mode == "test" && xuser >= 0 && xuser <= 3 && yuser >= 0.25 && yuser <= 0.35)
-         return("m")
+         return(shortcuts$key[shortcuts$purpose=="selmode"])
       if (mode == "test" && xuser >= 0 && xuser <= 3 && yuser >= -0.05 && yuser <= 0.05)
-         return("p")
+         return(shortcuts$key[shortcuts$purpose=="selplayer"])
       if (mode == "test" && xuser >= 9 && xuser <= 10 && yuser >= -0.05 && yuser <= 0.05)
-         return("%")
+         return(shortcuts$key[shortcuts$purpose=="setscore"])
       if (mode == "test" && xuser >= 9 && xuser <= 10 && yuser >= 0.40 && yuser <= 0.50)
-         return("g")
+         return(shortcuts$key[shortcuts$purpose=="progressgraph"])
       if (mode == "test" && xuser >= 9 && xuser <= 10 && yuser >= 0.10 && yuser <= 0.20)
-         return("d")
+         return(shortcuts$key[shortcuts$purpose=="difffun"])
       squares <- .calcsquare(x, y, plt)
       pos.x <- squares[1L]
       pos.y <- squares[2L]
@@ -3114,9 +3115,11 @@ play <- function(lang="en", online, ...) {
                }
                eval(expr=switch1)
                .texttop(.text("saveseq"), assign=FALSE)
-               seqident <- sapply(dat.all, function(x) identical(sub$moves[1:5], x$moves[1:5]) && identical(sub$pos, x$pos))
-               if (any(seqident))
-                  cat(.text("seqexists", files.all[which(seqident)[1]]))
+               if (nrow(sub$moves) > 0L) {
+                  seqident <- sapply(dat.all, function(x) identical(sub$moves[1:5], x$moves[1:5]) && identical(sub$pos, x$pos))
+                  if (any(seqident))
+                     cat(.text("seqexists", files.all[which(seqident)[1]]))
+               }
                # if there are circles/arrows at the end of a sequence, save these to the sequence file (as symbolend)
                circlesvar <- ""
                arrowsvar  <- ""
@@ -5398,139 +5401,153 @@ play <- function(lang="en", online, ...) {
 
                # end of the sequence in test mode
 
-               if (timed) {
+               if (nrow(sub$moves) == 0L && !isTRUE(sub$testend)) {
 
-                  # check that time was not exceeded in timed mode
+                  # if the sequence has no moves and has no test at end, then it must be just a start comment
 
-                  timepermitted <- timepermove * movestoplay
-
-                  if (verbose) {
-                     cat(style_bold("Moves played:  "), movestoplay, "\n")
-                     cat(style_bold("Time permitted:"), timepermitted, "\n")
-                     cat(style_bold("Time total:    "), timetotal, "\n")
-                  }
-
-                  if (timetotal > timepermitted) {
-                     mistake <- TRUE
-                     scoreadd <- min(adjustwrong, 100-score)
-                     score <- score + scoreadd
-                     .texttop(.text("tooslow", round(timetotal, digits=2), round(timepermitted, digits=2)))
-                     .waitforclick()
-                  }
+                  onlycommentstart <- TRUE
+                  playendsound <- FALSE
+                  runthis <- TRUE
+                  dowait <- FALSE
 
                } else {
 
-                  sideindicator <- .drawsideindicator(sidetoplay, flip=flip)
+                  onlycommentstart <- FALSE
+                  playendsound <- TRUE
+                  runthis <- TRUE
+                  dowait <- wait
+                  waitforclick <- TRUE
 
-               }
+                  if (timed) {
 
-               opening <- .findopening(sub$moves[seq_len(i-1L),1:4], pos=pos, flip=flip, sidetoplay=sidetoplay, sidetoplaystart=sidetoplaystart, i=i, opening=opening, openings=openings, posnull=is.null(sub$pos))
+                     # check that time was not exceeded in timed mode
 
-               # show end comment (either default or commentend)
+                     timepermitted <- timepermove * movestoplay
 
-               if (is.null(sub$commentend)) {
-                  if (mistake) {
-                     .texttop(.text("keeppracticing"))
-                  } else {
-                     .texttop(.text("welldone"))
-                  }
-               } else {
-                  .texttop(sub$commentend)
-               }
-
-               playendsound <- TRUE
-               runthis <- TRUE
-               dowait <- wait
-               waitforclick <- TRUE
-
-               # if isTRUE(sub$testend), carry out the test at the end of the sequence using annotations
-
-               if (isTRUE(sub$testend)) {
-                  click1.x <- NULL
-                  click1.y <- NULL
-                  click2.x <- NULL
-                  click2.y <- NULL
-                  empty.square <- FALSE
-                  switched.square <- FALSE
-                  new.piece <- FALSE
-                  button <- 0L
-                  click.num <- 0
-                  circlesvar <- ""
-                  arrowsvar  <- ""
-                  runtest <- TRUE
-                  while (TRUE) {
-                     click <- getGraphicsEvent(prompt="Chesstrainer", consolePrompt="", onMouseDown=mousedown, onMouseMove=mousemove, onMouseUp=mouseup, onKeybd=.keyfun)
-                     if (is.character(click)) { # any key press takes the user to the dowait below ([f])
-                        dosave <- FALSE
-                        dowait <- TRUE
-                        runtest <- FALSE
-                        runthis <- FALSE
-                        waitforclick <- FALSE
-                        .texttop("")
-                        break
+                     if (verbose) {
+                        cat(style_bold("Moves played:  "), movestoplay, "\n")
+                        cat(style_bold("Time permitted:"), timepermitted, "\n")
+                        cat(style_bold("Time total:    "), timetotal, "\n")
                      }
-                     if (is.null(click1.x) || is.null(click2.x) || is.null(click1.y) || is.null(click2.y))
-                        next
-                     if (is.na(click1.x) || is.na(click2.x) || is.na(click1.y) || is.na(click2.y))
-                        next
-                     if (identical(button, 0L)) {
-                        if (nrow(circles) == 0L && nrow(arrows) == 0L) {
-                           click.num <- 0
-                           next
-                        }
-                        if (nrow(circles) >= 1L)
-                           circlesvar <- paste0(apply(circles, 1, function(x) paste0("(",x[1],",",x[2],")")), collapse=";")
-                        if (nrow(arrows) >= 1L)
-                           arrowsvar <- paste0(apply(arrows, 1, function(x) paste0("(",x[1],",",x[2],",",x[3],",",x[4],")")), collapse=";")
-                        break
-                     }
-                     if (identical(button, 2L)) {
-                        dev.hold()
-                        if (click1.x == click2.x && click1.y == click2.y) {
-                           hascircle <- apply(circles, 1, function(x) isTRUE(x[1] == click1.x && x[2] == click1.y))
-                           if (any(hascircle)) {
-                              .drawsquare(click1.x, click1.y, flip)
-                              .drawpiece(click1.x, click1.y, ifelse(flip, pos[9-click1.x,9-click1.y], pos[click1.x,click1.y]))
-                              circles <- circles[!hascircle,,drop=FALSE]
-                              checkpos <- as.numeric(.get("checkpos"))
-                              if (identical(checkpos, c(click1.x, click1.y)))
-                                 .drawcheck(pos, flip=flip)
-                              .drawglyph(glyph)
-                           } else {
-                              .drawcircle(click1.x, click1.y)
-                              circles <- rbind(circles, c(click1.x, click1.y))
-                           }
-                        } else {
-                           tmp <- apply(arrows, 1, function(x) identical(x, c(click1.x, click1.y, click2.x, click2.y)))
-                           if (any(tmp)) {
-                              .rmannot(pos, circles=circles, arrows=arrows, flip=flip, hold=FALSE)
-                              arrows <- arrows[!tmp,,drop=FALSE]
-                              .drawannot(circles=circles, arrows=arrows, glyph=glyph)
-                           } else {
-                              .drawarrow(click1.x, click1.y, click2.x, click2.y)
-                              arrows <- rbind(arrows, c(click1.x, click1.y, click2.x, click2.y))
-                              .drawglyph(glyph) # redraw the glyph so it is always on top
-                           }
-                        }
-                        .drawglyph(glyph)
-                        dev.flush()
-                     }
-                  }
-                  .rmannot(pos, circles=circles, arrows=arrows, flip=flip)
-                  circles <- matrix(nrow=0, ncol=2)
-                  arrows  <- matrix(nrow=0, ncol=4)
-                  if (runtest) {
-                     if (!identical(sort(strsplit(sub$symbolend$circles, ";", fixed=TRUE)[[1]]), sort(strsplit(circlesvar, ";", fixed=TRUE)[[1]])))
+
+                     if (timetotal > timepermitted) {
                         mistake <- TRUE
-                     if (!identical(sort(strsplit(sub$symbolend$arrows, ";", fixed=TRUE)[[1]]), sort(strsplit(arrowsvar, ";", fixed=TRUE)[[1]])))
-                        mistake <- TRUE
-                     if (mistake) {
-                        playsound(system.file("sounds", "error.ogg", package="chesstrainer"))
-                        playendsound <- FALSE
                         scoreadd <- min(adjustwrong, 100-score)
                         score <- score + scoreadd
+                        .texttop(.text("tooslow", round(timetotal, digits=2), round(timepermitted, digits=2)))
+                        .waitforclick()
+                     }
+
+                  } else {
+
+                     sideindicator <- .drawsideindicator(sidetoplay, flip=flip)
+
+                  }
+
+                  opening <- .findopening(sub$moves[seq_len(i-1L),1:4], pos=pos, flip=flip, sidetoplay=sidetoplay, sidetoplaystart=sidetoplaystart, i=i, opening=opening, openings=openings, posnull=is.null(sub$pos))
+
+                  # show end comment (either default or commentend)
+
+                  if (is.null(sub$commentend)) {
+                     if (mistake) {
+                        .texttop(.text("keeppracticing"))
+                     } else {
+                        .texttop(.text("welldone"))
+                     }
+                  } else {
+                     .texttop(sub$commentend)
+                  }
+
+                  # if isTRUE(sub$testend), carry out the test at the end of the sequence using annotations
+
+                  if (isTRUE(sub$testend)) {
+                     click1.x <- NULL
+                     click1.y <- NULL
+                     click2.x <- NULL
+                     click2.y <- NULL
+                     empty.square <- FALSE
+                     switched.square <- FALSE
+                     new.piece <- FALSE
+                     button <- 0L
+                     click.num <- 0
+                     circlesvar <- ""
+                     arrowsvar  <- ""
+                     runtest <- TRUE
+                     while (TRUE) {
+                        click <- getGraphicsEvent(prompt="Chesstrainer", consolePrompt="", onMouseDown=mousedown, onMouseMove=mousemove, onMouseUp=mouseup, onKeybd=.keyfun)
+                        if (is.character(click)) { # any key press takes the user to the dowait below ([f])
+                           dosave <- FALSE
+                           dowait <- TRUE
+                           runtest <- FALSE
+                           runthis <- FALSE
+                           waitforclick <- FALSE
+                           .texttop("")
+                           break
+                        }
+                        if (is.null(click1.x) || is.null(click2.x) || is.null(click1.y) || is.null(click2.y))
+                           next
+                        if (is.na(click1.x) || is.na(click2.x) || is.na(click1.y) || is.na(click2.y))
+                           next
+                        if (identical(button, 0L)) {
+                           if (nrow(circles) == 0L && nrow(arrows) == 0L) {
+                              click.num <- 0
+                              next
+                           }
+                           if (nrow(circles) >= 1L)
+                              circlesvar <- paste0(apply(circles, 1, function(x) paste0("(",x[1],",",x[2],")")), collapse=";")
+                           if (nrow(arrows) >= 1L)
+                              arrowsvar <- paste0(apply(arrows, 1, function(x) paste0("(",x[1],",",x[2],",",x[3],",",x[4],")")), collapse=";")
+                           break
+                        }
+                        if (identical(button, 2L)) {
+                           dev.hold()
+                           if (click1.x == click2.x && click1.y == click2.y) {
+                              hascircle <- apply(circles, 1, function(x) isTRUE(x[1] == click1.x && x[2] == click1.y))
+                              if (any(hascircle)) {
+                                 .drawsquare(click1.x, click1.y, flip)
+                                 .drawpiece(click1.x, click1.y, ifelse(flip, pos[9-click1.x,9-click1.y], pos[click1.x,click1.y]))
+                                 circles <- circles[!hascircle,,drop=FALSE]
+                                 checkpos <- as.numeric(.get("checkpos"))
+                                 if (identical(checkpos, c(click1.x, click1.y)))
+                                    .drawcheck(pos, flip=flip)
+                                 .drawglyph(glyph)
+                              } else {
+                                 .drawcircle(click1.x, click1.y)
+                                 circles <- rbind(circles, c(click1.x, click1.y))
+                              }
+                           } else {
+                              tmp <- apply(arrows, 1, function(x) identical(x, c(click1.x, click1.y, click2.x, click2.y)))
+                              if (any(tmp)) {
+                                 .rmannot(pos, circles=circles, arrows=arrows, flip=flip, hold=FALSE)
+                                 arrows <- arrows[!tmp,,drop=FALSE]
+                                 .drawannot(circles=circles, arrows=arrows, glyph=glyph)
+                              } else {
+                                 .drawarrow(click1.x, click1.y, click2.x, click2.y)
+                                 arrows <- rbind(arrows, c(click1.x, click1.y, click2.x, click2.y))
+                                 .drawglyph(glyph) # redraw the glyph so it is always on top
+                              }
+                           }
+                           .drawglyph(glyph)
+                           dev.flush()
+                        }
+                     }
+                     .rmannot(pos, circles=circles, arrows=arrows, flip=flip)
+                     circles <- matrix(nrow=0, ncol=2)
+                     arrows  <- matrix(nrow=0, ncol=4)
+                     if (runtest) {
+                        if (!identical(sort(strsplit(sub$symbolend$circles, ";", fixed=TRUE)[[1]]), sort(strsplit(circlesvar, ";", fixed=TRUE)[[1]])))
+                           mistake <- TRUE
+                        if (!identical(sort(strsplit(sub$symbolend$arrows, ";", fixed=TRUE)[[1]]), sort(strsplit(arrowsvar, ";", fixed=TRUE)[[1]])))
+                           mistake <- TRUE
+                        if (mistake) {
+                           playsound(system.file("sounds", "error.ogg", package="chesstrainer"))
+                           playendsound <- FALSE
+                           scoreadd <- min(adjustwrong, 100-score)
+                           score <- score + scoreadd
+                        }
                      }
                   }
+
                }
 
                lastseq <- seqname
@@ -5581,8 +5598,8 @@ play <- function(lang="en", online, ...) {
 
                   # if it is (stale)mate, show (stale)mate glyph(s) on king(s)
 
-                  ismate <- endsWith(sub$moves$move[i-1L], "#")
-                  isdraw <- endsWith(sub$moves$move[i-1L], "%")
+                  ismate <- isTRUE(endsWith(sub$moves$move[i-1L], "#"))
+                  isdraw <- isTRUE(endsWith(sub$moves$move[i-1L], "%"))
 
                   if (ismate || isdraw) {
                      wkpos <- which(pos == "WK", arr.ind=TRUE)
@@ -5606,7 +5623,7 @@ play <- function(lang="en", online, ...) {
                   }
 
                   #if (!dowait && (!is.null(sub$commentend) || !is.null(sub$symbolend) || .isglyph(glyph) || (sidetoplay == "w" && !flip) || (sidetoplay == "s" && flip))) # to also wait if not ending on a player move
-                  if (!dowait && (!is.null(sub$commentend) || !is.null(sub$symbolend) || !is.null(sub$endmoves) || .isglyph(glyph) || ismate || isdraw))
+                  if (!onlycommentstart && !dowait && (!is.null(sub$commentend) || !is.null(sub$symbolend) || !is.null(sub$endmoves) || .isglyph(glyph) || ismate || isdraw))
                      .waitforclick()
 
                   rounds <- rounds + 1L
@@ -5628,7 +5645,7 @@ play <- function(lang="en", online, ...) {
                   session.seqsplayed[session.length] <- session.seqsplayed[session.length] + 1L
                   session.mean.scores[[session.length]] <- c(session.mean.scores[[session.length]], mean(scores.all, na.rm=TRUE))
 
-                  if (showgraph) {
+                  if (showgraph && !onlycommentstart) {
                      tmp <- .progressgraph(sub$player[[player]])
                      if (!identical(mar2, tmp$mar2)) {
                         mar2 <- tmp$mar2

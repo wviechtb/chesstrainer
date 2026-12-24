@@ -1,4 +1,4 @@
-# chesstrainer 0.9-215 (2026-12-19)
+# chesstrainer 0.9-216 (2026-12-24)
 
 - lots of improvements since the initial version (way too many to list here)
 
