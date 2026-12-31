@@ -460,6 +460,7 @@ play <- function(lang="en", online, ...) {
    listseqs     <- FALSE
    isstart      <- TRUE
    searchterm   <- ""
+   searchtermfull <- ""
 
    # for selmode 'random', need to initalize the state for the random number generator and store it
 
@@ -3820,7 +3821,7 @@ play <- function(lang="en", online, ...) {
 
             if (.iskey(click, "saveselsearch")) {
 
-               tmp <- .searchterms(seqdir, seqdirpos, cursearchterm=searchterm, pagesavesearch=pagesavesearch)
+               tmp <- .searchterms(seqdir, seqdirpos, cursearchterm=searchtermfull, pagesavesearch=pagesavesearch)
 
                if (is.null(tmp))
                   next
@@ -4867,6 +4868,7 @@ play <- function(lang="en", online, ...) {
                   replast    <- FALSE
                   nextseq    <- FALSE
                   searchterm <- ""
+                  searchtermfull <- ""
                   oldmode    <- ifelse(mode %in% c("play","analysis"), "add", mode)
                   mode <- "add"
                   assign("mode", mode, envir=.chesstrainer)
