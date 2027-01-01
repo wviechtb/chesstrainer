@@ -25,15 +25,15 @@
    fen <- .fenpart(fen, parts=1:5) # remove the fullmove number
    fen <- gsub(" ", "%20", fen, fixed=TRUE)
 
-   if (lichessdb == "lichess") {
+   if (lichessdb %in% c("lichess","broadcasts")) {
       speeds.opts  <- c("ultraBullet", "bullet", "blitz", "rapid", "classical", "correspondence")
       speeds.bits  <- paste0(ifelse(speeds.opts %in% strsplit(speeds, ",")[[1]], 1, 0), collapse="")
       ratings.opts <- c(0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500)
       ratings.bits <- paste0(ifelse(ratings.opts %in% strsplit(ratings, ",")[[1]], 1, 0), collapse="")
       filename <- paste0(gsub("/", "_", fen, fixed=TRUE), "_", speeds.bits, "_", ratings.bits, ".rds")
-   } else {
-      filename <- paste0(gsub("/", "_", fen, fixed=TRUE), ".rds")
    }
+   if (lichessdb == "masters")
+      filename <- paste0(gsub("/", "_", fen, fixed=TRUE), ".rds")
 
    cachedir <- .get("cachedir")
    uselicache <- .get("uselicache")
@@ -76,11 +76,12 @@
 
       # https://lichess.org/api#tag/opening-explorer
 
-      if (lichessdb == "lichess") {
+      if (lichessdb == "lichess")
          url <- paste0("https://explorer.lichess.org/lichess?topGames=0&recentGames=0", "&speeds=", speeds, "&ratings=", ratings, "&")
-      } else {
+      if (lichessdb == "masters")
          url <- paste0("https://explorer.lichess.org/masters?topGames=0&")
-      }
+      if (lichessdb == "broadcasts")
+         url <- paste0("https://explorer.lichess.org/broadcasts?topGames=0&recentGames=0", "&speeds=", speeds, "&ratings=", ratings, "&")
 
       url <- paste0(url, "fen=", fen)
       header <- paste("Bearer", token)

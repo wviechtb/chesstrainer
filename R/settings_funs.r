@@ -1115,8 +1115,8 @@
    text(title.xpos, title.ypos[1], .text("speed"),         pos=4, cex=cex, family=font.mono, col=col.help, font=2)
    text(title.xpos, title.ypos[2], .text("rating"),        pos=4, cex=cex, family=font.mono, col=col.help, font=2)
    text(title.xpos, title.ypos[3], .text("lichessdb"),     pos=4, cex=cex, family=font.mono, col=col.help, font=2)
-   text(4.2,        title.ypos[3], .text("usecacheshort"), pos=4, cex=cex, family=font.mono, col=col.help, font=2)
-   text(6,          title.ypos[3], .text("delcache"),      pos=4, cex=cex, family=font.mono, col=col.help, font=2)
+   text(5.4,        title.ypos[3], .text("usecacheshort"), pos=4, cex=cex, family=font.mono, col=col.help, font=2)
+   #text(6.8,        title.ypos[3], .text("delcache"),      pos=4, cex=cex, family=font.mono, col=col.help, font=2)
    text(title.xpos, title.ypos[4], .text("monthscache"),   pos=4, cex=cex, family=font.mono, col=col.help, font=2)
    text(title.xpos, title.ypos[5], .text("minfreq"),       pos=4, cex=cex, family=font.mono, col=col.help, font=2)
    text(5.2,        title.ypos[5], .text("minperc"),       pos=4, cex=cex, family=font.mono, col=col.help, font=2)
@@ -1148,38 +1148,34 @@
       ratings.xpos <- c(ratings.xpos, ratings.box[[i]][3] + 0.2)
    }
 
-   lichessdb.opts <- c("lichess", "masters")
+   lichessdb.opts <- c("lichess", "masters", "broadcasts")
    lichessdb.xpos <- title.xpos + 0.2
    lichessdb.ypos <- title.ypos[3] - 0.4 * (title.ypos[1]-title.ypos[2])
-   lichessdb.txt  <- c("players", "masters")
+   lichessdb.txt  <- c("players", "masters", "broadcasts")
    lichessdb.on   <- lichessdb.opts == lichessdb
    lichessdb.box  <- list()
    for (i in seq_along(lichessdb.txt)) {
       lichessdb.box[[i]] <- .drawbutton(lichessdb.xpos[i], lichessdb.ypos, text=lichessdb.txt[i], len=max(nchar(lichessdb.txt)), on=lichessdb.on[i], cex=cex)
-      lichessdb.xpos <- c(lichessdb.xpos, lichessdb.box[[i]][3] + 0.2)
+      lichessdb.xpos <- c(lichessdb.xpos, lichessdb.box[[i]][3] + 0.1)
    }
 
    uselicache.opts <- c(TRUE, TRUE)
-   uselicache.xpos <- 4.2 + 0.2
+   uselicache.xpos <- 5.4 + 0.2
    uselicache.ypos <- title.ypos[3] - 0.4 * (title.ypos[1]-title.ypos[2])
    uselicache.txt  <- c(.text("yes"), .text("no"))
    uselicache.on   <- c(uselicache, !uselicache)
    uselicache.box  <- list()
    for (i in seq_along(uselicache.txt)) {
       uselicache.box[[i]] <- .drawbutton(uselicache.xpos[i], uselicache.ypos, text=uselicache.txt[i], len=max(nchar(uselicache.txt)), on=uselicache.on[i], cex=cex)
-      uselicache.xpos <- c(uselicache.xpos, uselicache.box[[i]][3] + 0.2)
+      uselicache.xpos <- c(uselicache.xpos, uselicache.box[[i]][3] + 0.1)
    }
 
-   delcache.opts <- c("players", "masters")
-   delcache.xpos <- 6.0 + 0.2
+   delcache.xpos <- 6.8 + 0.2
    delcache.ypos <- title.ypos[3] - 0.4 * (title.ypos[1]-title.ypos[2])
-   delcache.txt  <- delcache.opts
-   delcache.on   <- c(FALSE, FALSE)
+   delcache.txt  <- .text("delcache")
+   delcache.on   <- FALSE
    delcache.box  <- list()
-   for (i in seq_along(delcache.txt)) {
-      delcache.box[[i]] <- .drawbutton(delcache.xpos[i], delcache.ypos, text=delcache.txt[i], len=max(nchar(delcache.txt)), on=delcache.on[i], cex=cex)
-      delcache.xpos <- c(delcache.xpos, delcache.box[[i]][3] + 0.2)
-   }
+   delcache.box[[1]] <- .drawbutton(delcache.xpos, delcache.ypos, text=delcache.txt, len=max(nchar(delcache.txt)), on=delcache.on, cex=cex)
 
    monthslicache.xpos <- c(1.7,8)
    monthslicache.ypos <- title.ypos[4] - 0.4 * (title.ypos[1]-title.ypos[2])
@@ -1307,7 +1303,8 @@
             i <- which(hit)
             if (lichessdb.on[i])
                next
-            lichessdb.on <- !lichessdb.on
+            lichessdb.on <- rep(FALSE, length(lichessdb.on))
+            lichessdb.on[i] <- TRUE
             for (i in seq_along(lichessdb.txt)) {
                .drawbutton(lichessdb.xpos[i], lichessdb.ypos, text=lichessdb.txt[i], len=max(nchar(lichessdb.txt)), on=lichessdb.on[i], cex=cex)
             }
@@ -1329,13 +1326,12 @@
 
          hit <- sapply(delcache.box, function(coords) xy1[1] >= coords[1] & xy1[2] >= coords[2] & xy1[1] <= coords[3] & xy1[2] <= coords[4])
          if (any(hit)) {
-            i <- which(hit)
-            .texttop(.text("rlydelcache", lichessdb.txt[i]), assign=FALSE)
+            .texttop(.text("rlydelcache", lichessdb.txt[lichessdb.opts == lichessdb]), assign=FALSE)
             answer <- getGraphicsEvent(prompt="Chesstrainer", consolePrompt="", onKeybd=.keyfun)
             answer <- .confirm(answer)
             if (answer) {
                .texttop(.text("deletingcache"), sleep=1)
-               unlink(file.path(cachedir, lichessdb.opts[i], "*"))
+               unlink(file.path(cachedir, lichessdb.opts[lichessdb.opts == lichessdb], "*"))
             }
             .texttop("")
             next

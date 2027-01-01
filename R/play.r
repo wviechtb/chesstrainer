@@ -135,6 +135,8 @@ play <- function(lang="en", online, ...) {
    barlen <- round(barlen)
    if (is.null(token))
       token <- ""
+   if (!is.element(lichessdb, c("lichess","masters","broadcasts")))
+      lichessdb <- "lichess"
    monthslicache <- max(1, monthslicache)
    minfreq <- min(100, max(0, minfreq))
    minperc <- max(0, minperc)
@@ -314,6 +316,8 @@ play <- function(lang="en", online, ...) {
       dir.create(file.path(cachedir, "lichess"), recursive=TRUE)
    if (!dir.exists(file.path(cachedir, "masters")))
       dir.create(file.path(cachedir, "masters"), recursive=TRUE)
+   if (!dir.exists(file.path(cachedir, "broadcasts")))
+      dir.create(file.path(cachedir, "broadcasts"), recursive=TRUE)
    if (!dir.exists(file.path(cachedir, "stockfish")))
       dir.create(file.path(cachedir, "stockfish"), recursive=TRUE)
 
@@ -323,6 +327,7 @@ play <- function(lang="en", online, ...) {
 
    .cleancache(file.path(cachedir, "lichess"), monthslicache)
    .cleancache(file.path(cachedir, "masters"), monthslicache)
+   .cleancache(file.path(cachedir, "broadcasts"), monthslicache)
    .cleancache(file.path(cachedir, "stockfish"), monthssfcache)
 
    # if seqdir is not an empty string, remove any directories from seqdir that do not exist
@@ -3558,11 +3563,11 @@ play <- function(lang="en", online, ...) {
 
             if (.iskey(click, c("delay-", "delay+"))) {
                if (.iskey(click, "delay-")) {
-                  delay <- max(0, delay - 0.25)
+                  delay <- max(0, delay - 0.05)
                } else {
-                  delay <- min(2, delay + 0.25)
+                  delay <- min(2, delay + 0.05)
                }
-               .texttop(.text("delaytime", .fmtx(delay, digits=2)), sleep=0.75)
+               .texttop(.text("delaytime", .fmtx(delay, digits=2)), sleep=0.5)
                settings$delay <- delay
                saveRDS(settings, file=file.path(configdir, "settings.rds"))
                next
